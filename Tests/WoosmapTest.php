@@ -12,27 +12,26 @@ declare(strict_types=1);
 
 namespace Geocoder\Provider\Woosmap\Tests;
 
+use Geocoder\Exception\InvalidCredentials;
 use Geocoder\Exception\InvalidServerResponse;
+use Geocoder\Exception\QuotaExceeded;
+use Geocoder\Exception\UnsupportedOperation;
 use Geocoder\IntegrationTest\BaseTestCase;
 use Geocoder\Location;
 use Geocoder\Model\Address;
 use Geocoder\Model\AddressCollection;
+use Geocoder\Provider\Woosmap\Woosmap;
 use Geocoder\Query\GeocodeQuery;
 use Geocoder\Query\ReverseQuery;
-use Geocoder\Provider\Woosmap\Woosmap;
 use Psr\Http\Message\RequestInterface;
 
+/**
+ * @internal
+ *
+ * @coversNothing
+ */
 class WoosmapTest extends BaseTestCase
 {
-    protected function getCacheDir()
-    {
-        if (isset($_SERVER['USE_CACHED_RESPONSES']) && true === $_SERVER['USE_CACHED_RESPONSES']) {
-            return __DIR__.'/.cached_responses';
-        }
-
-        return null;
-    }
-
     public function testGetName()
     {
         $provider = new Woosmap($this->getMockedHttpClient(), null, 'mock-api-key');
@@ -41,7 +40,7 @@ class WoosmapTest extends BaseTestCase
 
     public function testGeocodeWithLocalhostIPv4()
     {
-        $this->expectException(\Geocoder\Exception\UnsupportedOperation::class);
+        $this->expectException(UnsupportedOperation::class);
         $this->expectExceptionMessage('The Woosmap provider does not support IP addresses, only street addresses.');
 
         $provider = new Woosmap($this->getMockedHttpClient(), null, 'mock-api-key');
@@ -50,7 +49,7 @@ class WoosmapTest extends BaseTestCase
 
     public function testGeocodeWithLocalhostIPv6()
     {
-        $this->expectException(\Geocoder\Exception\UnsupportedOperation::class);
+        $this->expectException(UnsupportedOperation::class);
         $this->expectExceptionMessage('The Woosmap provider does not support IP addresses, only street addresses.');
 
         $provider = new Woosmap($this->getMockedHttpClient(), null, 'mock-api-key');
@@ -59,7 +58,7 @@ class WoosmapTest extends BaseTestCase
 
     public function testGeocodeWithRealIp()
     {
-        $this->expectException(\Geocoder\Exception\UnsupportedOperation::class);
+        $this->expectException(UnsupportedOperation::class);
         $this->expectExceptionMessage('The Woosmap provider does not support IP addresses, only street addresses.');
 
         $provider = $this->getWoosmapProvider();
@@ -68,7 +67,7 @@ class WoosmapTest extends BaseTestCase
 
     public function testGeocodeWithQuotaExceeded()
     {
-        $this->expectException(\Geocoder\Exception\QuotaExceeded::class);
+        $this->expectException(QuotaExceeded::class);
 
         $provider = new Woosmap($this->getMockedHttpClient('{"message":"Daily quota has been reached"}', 429), null, 'mock-api-key');
         $provider->geocodeQuery(GeocodeQuery::create('10 avenue Gambetta, Paris, France'));
@@ -105,7 +104,7 @@ class WoosmapTest extends BaseTestCase
 
     public function testReverse()
     {
-        $this->expectException(\Geocoder\Exception\InvalidServerResponse::class);
+        $this->expectException(InvalidServerResponse::class);
 
         $provider = new Woosmap($this->getMockedHttpClient(), null, 'mock-api-key');
         $provider->reverseQuery(ReverseQuery::fromCoordinates(1, 2));
@@ -152,10 +151,10 @@ class WoosmapTest extends BaseTestCase
 
     public function testGeocodeWithInvalidApiKey()
     {
-        $this->expectException(\Geocoder\Exception\InvalidCredentials::class);
-        $this->expectExceptionMessage('API key is invalid https://api.woosmap.com/address/geocode/json?address=10%20avenue%20Gambetta%2C%20Paris%2C%20France&limit=5&private_key=mock-api-key');
+        $this->expectException(InvalidCredentials::class);
+        $this->expectExceptionMessage('API key is invalid https://api.woosmap.com/localities/geocode?address=10%20avenue%20Gambetta%2C%20Paris%2C%20France&limit=5&private_key=mock-api-key');
 
-        $provider = new Woosmap($this->getMockedHttpClient('{"status": "REQUEST_DENIED", "results": [], "error_message": "Incorrect authentication credentials. Please check or use a valid API Key"}'), null, 'mock-api-key');
+        $provider = new Woosmap($this->getMockedHttpClient('{"detail": "Incorrect authentication credentials. Please check or use a valid API Key"}'), null, 'mock-api-key');
         $provider->geocodeQuery(GeocodeQuery::create('10 avenue Gambetta, Paris, France'));
     }
 
@@ -182,7 +181,8 @@ class WoosmapTest extends BaseTestCase
             ->withData('components', [
                 'country' => 'SE',
             ])
-        ->withLocale('sv');
+            ->withLocale('sv')
+        ;
 
         $results = $provider->geocodeQuery($query);
 
@@ -221,9 +221,9 @@ class WoosmapTest extends BaseTestCase
         }
 
         $this->assertEquals(
-            'https://api.woosmap.com/address/geocode/json'.
-            '?address=address'.
-            '&components=country%3ASE&limit=5&private_key=test-api-key',
+            'https://api.woosmap.com/localities/geocode'
+            .'?address=address'
+            .'&components=country%3ASE&limit=5&private_key=test-api-key',
             $uri
         );
     }
@@ -243,7 +243,8 @@ class WoosmapTest extends BaseTestCase
         );
 
         $query = GeocodeQuery::create('address')
-            ->withData('components', 'country:SE');
+            ->withData('components', 'country:SE')
+        ;
 
         try {
             $provider->geocodeQuery($query);
@@ -251,9 +252,9 @@ class WoosmapTest extends BaseTestCase
         }
 
         $this->assertEquals(
-            'https://api.woosmap.com/address/geocode/json'.
-            '?address=address'.
-            '&components=country%3ASE&limit=5&private_key=test-api-key',
+            'https://api.woosmap.com/localities/geocode'
+            .'?address=address'
+            .'&components=country%3ASE&limit=5&private_key=test-api-key',
             $uri
         );
     }
@@ -315,6 +316,15 @@ class WoosmapTest extends BaseTestCase
                 '54000',
             ],
         ];
+    }
+
+    protected function getCacheDir()
+    {
+        if (isset($_SERVER['USE_CACHED_RESPONSES']) && true === $_SERVER['USE_CACHED_RESPONSES']) {
+            return __DIR__.'/.cached_responses';
+        }
+
+        return null;
     }
 
     private function buildLocalityResponse(string $locality, ?string $municipality, string $postalCode): string

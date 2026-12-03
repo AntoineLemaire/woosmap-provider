@@ -1,3 +1,9 @@
 vendor/
+bin/
 composer.lock
 phpunit.xml
+.phpunit.result.cache
+
+# PHP CS Fixer configuration
+/.php-cs-fixer.cache
+/.php-cs-fixer.php

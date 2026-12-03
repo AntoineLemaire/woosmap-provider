@@ -18,52 +18,17 @@ use Geocoder\Model\AdminLevelCollection;
 
 final class WoosmapAddress extends Address
 {
-    /**
-     * @var string|null
-     */
-    private $id;
+    private ?string $id = null;
+    private ?string $locationType = null;
+    private array $resultType = [];
+    private ?string $formattedAddress = null;
+    private ?string $county = null;
+    private ?string $political = null;
+    private ?string $state = null;
+    private ?AdminLevelCollection $subLocalityLevels = null;
+    private bool $partialMatch = false;
 
-    /**
-     * @var string|null
-     */
-    private $locationType;
-
-    /**
-     * @var array
-     */
-    private $resultType = [];
-
-    /**
-     * @var string|null
-     */
-    private $formattedAddress;
-
-    /**
-     * @var string|null
-     */
-    private $county;
-
-    /**
-     * @var string|null
-     */
-    private $political;
-
-    /**
-     * @var string|null
-     */
-    private $state;
-
-    /**
-     * @var AdminLevelCollection
-     */
-    private $subLocalityLevels;
-
-    /**
-     * @param null|string $id
-     *
-     * @return WoosmapAddress
-     */
-    public function withId(string $id = null)
+    public function withId(?string $id = null): self
     {
         $new = clone $this;
         $new->id = $id;
@@ -71,20 +36,12 @@ final class WoosmapAddress extends Address
         return $new;
     }
 
-    /**
-     * @return null|string
-     */
-    public function getId()
+    public function getId(): ?string
     {
         return $this->id;
     }
 
-    /**
-     * @param null|string $locationType
-     *
-     * @return WoosmapAddress
-     */
-    public function withLocationType(string $locationType = null)
+    public function withLocationType(?string $locationType = null): self
     {
         $new = clone $this;
         $new->locationType = $locationType;
@@ -92,28 +49,17 @@ final class WoosmapAddress extends Address
         return $new;
     }
 
-    /**
-     * @return null|string
-     */
-    public function getLocationType()
+    public function getLocationType(): ?string
     {
         return $this->locationType;
     }
 
-    /**
-     * @return array
-     */
     public function getResultType(): array
     {
         return $this->resultType;
     }
 
-    /**
-     * @param array $resultType
-     *
-     * @return WoosmapAddress
-     */
-    public function withResultType(array $resultType)
+    public function withResultType(array $resultType): self
     {
         $new = clone $this;
         $new->resultType = $resultType;
@@ -121,20 +67,12 @@ final class WoosmapAddress extends Address
         return $new;
     }
 
-    /**
-     * @return null|string
-     */
-    public function getFormattedAddress()
+    public function getFormattedAddress(): ?string
     {
         return $this->formattedAddress;
     }
 
-    /**
-     * @param string|null $formattedAddress
-     *
-     * @return WoosmapAddress
-     */
-    public function withFormattedAddress(string $formattedAddress = null)
+    public function withFormattedAddress(?string $formattedAddress = null): self
     {
         $new = clone $this;
         $new->formattedAddress = $formattedAddress;
@@ -142,20 +80,12 @@ final class WoosmapAddress extends Address
         return $new;
     }
 
-    /**
-     * @return null|string
-     */
-    public function getCounty()
+    public function getCounty(): ?string
     {
         return $this->county;
     }
 
-    /**
-     * @param string|null $county
-     *
-     * @return WoosmapAddress
-     */
-    public function withCounty(string $county = null)
+    public function withCounty(?string $county = null): self
     {
         $new = clone $this;
         $new->county = $county;
@@ -163,20 +93,12 @@ final class WoosmapAddress extends Address
         return $new;
     }
 
-    /**
-     * @return null|string
-     */
-    public function getState()
+    public function getState(): ?string
     {
         return $this->state;
     }
 
-    /**
-     * @param string|null $state
-     *
-     * @return WoosmapAddress
-     */
-    public function withState(string $state = null)
+    public function withState(?string $state = null): self
     {
         $new = clone $this;
         $new->state = $state;
@@ -184,20 +106,12 @@ final class WoosmapAddress extends Address
         return $new;
     }
 
-    /**
-     * @return null|string
-     */
-    public function getPolitical()
+    public function getPolitical(): ?string
     {
         return $this->political;
     }
 
-    /**
-     * @param string|null $political
-     *
-     * @return WoosmapAddress
-     */
-    public function withPolitical(string $political = null)
+    public function withPolitical(?string $political = null): self
     {
         $new = clone $this;
         $new->political = $political;
@@ -205,20 +119,12 @@ final class WoosmapAddress extends Address
         return $new;
     }
 
-    /**
-     * @return AdminLevelCollection
-     */
-    public function getSubLocalityLevels()
+    public function getSubLocalityLevels(): AdminLevelCollection
     {
-        return $this->subLocalityLevels;
+        return $this->subLocalityLevels ?? new AdminLevelCollection();
     }
 
-    /**
-     * @param array $subLocalityLevel
-     *
-     * @return $this
-     */
-    public function withSubLocalityLevels(array $subLocalityLevel)
+    public function withSubLocalityLevels(array $subLocalityLevel): self
     {
         $subLocalityLevels = [];
         foreach ($subLocalityLevel as $level) {
@@ -242,20 +148,12 @@ final class WoosmapAddress extends Address
         return $new;
     }
 
-    /**
-     * @return bool
-     */
-    public function isPartialMatch()
+    public function isPartialMatch(): bool
     {
         return $this->partialMatch;
     }
 
-    /**
-     * @param bool $partialMatch
-     *
-     * @return $this
-     */
-    public function withPartialMatch(bool $partialMatch)
+    public function withPartialMatch(bool $partialMatch): self
     {
         $new = clone $this;
         $new->partialMatch = $partialMatch;

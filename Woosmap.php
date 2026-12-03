@@ -15,52 +15,40 @@ namespace Geocoder\Provider\Woosmap;
 use Geocoder\Collection;
 use Geocoder\Exception\InvalidCredentials;
 use Geocoder\Exception\InvalidServerResponse;
-use Geocoder\Exception\QuotaExceeded;
 use Geocoder\Exception\UnsupportedOperation;
-use Geocoder\Model\AddressCollection;
+use Geocoder\Http\Provider\AbstractHttpProvider;
 use Geocoder\Model\AddressBuilder;
+use Geocoder\Model\AddressCollection;
+use Geocoder\Provider\Provider;
+use Geocoder\Provider\Woosmap\Model\WoosmapAddress;
 use Geocoder\Query\GeocodeQuery;
 use Geocoder\Query\Query;
 use Geocoder\Query\ReverseQuery;
-use Geocoder\Http\Provider\AbstractHttpProvider;
-use Geocoder\Provider\Woosmap\Model\WoosmapAddress;
-use Geocoder\Provider\Provider;
-use Http\Client\HttpClient;
+use Psr\Http\Client\ClientInterface;
 
 final class Woosmap extends AbstractHttpProvider implements Provider
 {
     /**
      * @var string
      */
-    const GEOCODE_ENDPOINT_URL_SSL = 'https://api.woosmap.com/localities/geocode?address=%s';
+    public const GEOCODE_ENDPOINT_URL_SSL = 'https://api.woosmap.com/localities/geocode?address=%s';
 
     /**
      * @var string
      */
-    const REVERSE_ENDPOINT_URL_SSL = 'https://api.woosmap.com/localities/geocode?latlng=%F,%F';
+    public const REVERSE_ENDPOINT_URL_SSL = 'https://api.woosmap.com/localities/geocode?latlng=%F,%F';
+
+    private ?string $publicKey;
+    private ?string $privateKey;
+    private ?string $ccFormat;
 
     /**
-     * @var string|null
+     * @param ClientInterface $client     An HTTP client
+     * @param null|string     $publicKey  Your Public API key (optional)
+     * @param null|string     $privateKey Your Private API Key (optional)
+     * @param null|string     $ccFormat   country code format (null|"alpha2"|"alpha3")
      */
-    private $publicKey;
-
-    /**
-     * @var string|null
-     */
-    private $privateKey;
-
-    /**
-     * @var string|null
-     */
-    private $ccFormat;
-
-    /**
-     * @param HttpClient  $client An HTTP adapter
-     * @param string|null $publicKey Your Public API key (optional)
-     * @param string|null $privateKey Your Private API Key (optional)
-     * @param string|null $ccFormat country code format (null|"alpha2"|"alpha3")
-     */
-    public function __construct(HttpClient $client, string $publicKey = null, string $privateKey = null, string $ccFormat = null)
+    public function __construct(ClientInterface $client, ?string $publicKey = null, ?string $privateKey = null, ?string $ccFormat = null)
     {
         parent::__construct($client);
 
@@ -90,9 +78,6 @@ final class Woosmap extends AbstractHttpProvider implements Provider
         return $this->geocodeOrReverseQuery($url, $query);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function getName(): string
     {
         return 'woosmap';
@@ -117,12 +102,9 @@ final class Woosmap extends AbstractHttpProvider implements Provider
     }
 
     /**
-     * @param string $url
-     * @param string|null $locale
-     *
      * @return string query with extra params
      */
-    private function buildQuery(string $url, string $locale = null): string
+    private function buildQuery(string $url, ?string $locale = null): string
     {
         if (null !== $locale) {
             $url = sprintf('%s&language=%s', $url, $locale);
@@ -138,16 +120,10 @@ final class Woosmap extends AbstractHttpProvider implements Provider
     }
 
     /**
-     * @param string $url
-     * @param string|null $locale
-     * @param int    $limit
-     *
-     * @return AddressCollection
-     *
      * @throws InvalidServerResponse
      * @throws InvalidCredentials
      */
-    private function fetchUrl(string $url, string $locale = null, int $limit): AddressCollection
+    private function fetchUrl(string $url, ?string $locale, int $limit): AddressCollection
     {
         $url = $this->buildQuery($url, $locale);
         $content = $this->getUrlContents($url);
@@ -217,9 +193,8 @@ final class Woosmap extends AbstractHttpProvider implements Provider
     /**
      * Update current resultSet with given key/value.
      *
-     * @param AddressBuilder $builder
-     * @param string         $type    Component type
-     * @param object         $values  The component values
+     * @param string $type   Component type
+     * @param object $values The component values
      */
     private function updateAddressComponent(AddressBuilder $builder, string $type, $values)
     {
@@ -231,6 +206,7 @@ final class Woosmap extends AbstractHttpProvider implements Provider
                 } else {
                     $builder->setPostalCode($values->long_name);
                 }
+
                 break;
 
             case 'locality':
@@ -272,6 +248,7 @@ final class Woosmap extends AbstractHttpProvider implements Provider
                 $builder->setValue($type, $values->long_name);
 
                 break;
+
             case 'division_level_1':
             case 'division_level_2':
             case 'division_level_3':
@@ -285,10 +262,6 @@ final class Woosmap extends AbstractHttpProvider implements Provider
 
     /**
      * Serialize the component query parameter.
-     *
-     * @param array $components
-     *
-     * @return string
      */
     private function serializeComponents(array $components): string
     {
@@ -299,9 +272,6 @@ final class Woosmap extends AbstractHttpProvider implements Provider
 
     /**
      * Decode the response content and validate it to make sure it does not have any errors.
-     *
-     * @param string $url
-     * @param string $content
      *
      * @return mixed result form json_decode()
      *
